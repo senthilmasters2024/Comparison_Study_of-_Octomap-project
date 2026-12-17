@@ -1,0 +1,66 @@
+{
+  "run_timestamp": "2026-09-24 07:39:14",
+  "bag_path": "E:\\my_thesis_run",
+  "dense": {
+    "implementation": "python_dense",
+    "resolution_m": 0.05,
+    "z_resolution_m": 0.05,
+    "height_band_m": [
+      0.05,
+      1.4
+    ],
+    "scan_stride": 2,
+    "point_stride": 3,
+    "max_range_m": 12.0,
+    "scans_processed": 1039,
+    "total_scans_in_bag": 2077,
+    "grid_shape": [
+      721,
+      628,
+      27
+    ],
+    "occupied_voxels": 100014,
+    "free_voxels": 990511,
+    "unknown_voxels": 11134751,
+    "total_voxels": 12225276,
+    "coverage_pct": 8.92,
+    "occupied_pct_of_observed": 9.17,
+    "timing_total_s": 233.06,
+    "timing_per_scan_ms_avg": 215.09,
+    "timing_per_scan_ms_median": 221.41,
+    "memory_grid_mb": 61.13,
+    "memory_peak_process_mb": 115.58,
+    "storage_checkpoint_npz_mb": 61.13,
+    "storage_log_odds_npy_mb": 48.9,
+    "storage_grid_txt_mb": 12.26,
+    "map_extent_m": {
+      "x": 31.37,
+      "y": 36.01,
+      "z": 1.35
+    }
+  },
+  "sparse": {
+    "implementation": "python_sparse",
+    "resolution_m": 0.05,
+    "z_resolution_m": 0.05,
+    "height_band_m": [
+      0.05,
+      1.4
+    ],
+    "scan_stride": 2,
+    "point_stride": 3,
+    "max_range_m": 12.0,
+    "scans_processed": 1039,
+    "total_scans_in_bag": 2077,
+    "touched_voxels": 1087589,
+    "occupied_voxels": 99786,
+    "free_voxels": 987803,
+    "timing_total_s": 312.27,
+    "timing_per_scan_ms_avg": 290.17,
+    "timing_per_scan_ms_median": 289.01,
+    "memory_in_use_mb": 13.05,
+    "memory_peak_process_mb": 156.37,
+    "storage_checkpoint_npz_mb": 13.05
+  },
+  "total_wall_s": 548.48
+}

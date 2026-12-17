@@ -1,0 +1,11 @@
+Real OctoMap (C++ core, octomap-python bindings) vs. our dense-grid script
+Same input: same bag, same self-hit filter, same height-band cut (0.05-1.40m),
+same resolution (0.05m), same scan/point subsampling, same log-odds defaults.
+
+leaf nodes:       450897
+total nodes:      573043
+tree depth:       16
+memoryUsage:      16.99 MB (actual sparse octree)
+memoryFullGrid:   39.72 MB (dense-grid equivalent, for comparison)
+occupied leaves:  91934
+free leaves:      358963

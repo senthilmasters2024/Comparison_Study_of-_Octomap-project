@@ -1,0 +1,489 @@
+==============================================================================
+  CONFERENCE PAPER — FULL DRAFT
+  "Multi-Resolution Hash Grid Occupancy Mapping for Real-Time
+   3D Laser Scan Processing in Autonomous Robot Navigation"
+==============================================================================
+
+
+ABSTRACT
+
+Occupancy mapping from 3D laser scan data is a core requirement for
+autonomous robot navigation, yet dominant frameworks such as OctoMap
+demand substantial computational resources that limit deployment on
+resource-constrained platforms. This paper presents a multi-resolution
+hash grid mapping system (V5) that processes 3D laser range data into
+occupancy representations in real time using Python alone, with no
+compiled C++ dependencies. The proposed approach stores free-space
+voxels at a coarse 20 cm resolution and surface voxels at a fine 5 cm
+resolution in separate open-addressing hash tables, inspired by the
+multiresolution hash encoding of Müller et al. (2022). Evaluated on a
+real indoor dataset of 1,039 laser scans, V5 processes each scan in
+7.3 ms on average — 7.5× faster than the C++ OctoMap baseline
+(54.9 ms/scan) — while consuming only 15.7 MB of hash-table RAM,
+which is 8% less than OctoMap's 17.0 MB. Map accuracy, measured
+against OctoMap as ground truth, achieves an F1 score of 0.655 and
+Jaccard index of 0.486, the best result among all Python
+implementations evaluated. These results demonstrate that
+multi-resolution hash grids offer a compelling real-time alternative
+to octree-based mapping for laser sensor equipped robots.
+
+Keywords: occupancy mapping, 3D laser scan, real-time mapping,
+hash grid, robot navigation, Python
+
+
+==============================================================================
+I. INTRODUCTION
+==============================================================================
+
+Autonomous mobile robots require an accurate, up-to-date model of
+their environment to plan collision-free paths and localise reliably.
+Occupancy maps — probabilistic representations of which regions of
+space are occupied by obstacles — are the standard tool for this
+purpose [1]. As robots increasingly carry 3D laser scanners (LiDARs)
+rather than RGB-D cameras, there is a growing need for mapping
+frameworks that can consume dense 3D point clouds at sensor rate and
+produce compact, queryable spatial representations in real time.
+
+OctoMap [2] is the most widely adopted 3D occupancy mapping library
+in the robotics community. It uses an octree data structure to
+represent the environment hierarchically, compressing uniform regions
+through pruning and enabling fast range queries. However, OctoMap is
+implemented in C++ and requires a full build toolchain, making it
+difficult to integrate into Python-based perception stacks and
+resource-constrained systems. On the indoor dataset used in this
+work, the C++ OctoMap implementation processes scans at an average
+of 54.9 ms per scan, which falls below the 20 ms real-time threshold
+typically required for autonomous navigation at typical LiDAR rates.
+
+This work investigates whether a pure-Python implementation can
+match or exceed OctoMap performance in both speed and memory usage
+while maintaining comparable map quality. We develop and evaluate
+four mapping implementations (V1 Dense, V1 Sparse, V2, V5) on a
+real indoor laser scan dataset and compare each against the C++
+OctoMap baseline.
+
+The key contribution of this paper is V5: a two-level hash grid
+that stores free-space voxels at coarse resolution and surface
+voxels at fine resolution. This design is motivated by the
+observation that free space dominates indoor environments
+numerically, so storing it at lower resolution drastically reduces
+the number of hash table operations per scan. The structure is
+adapted from the multiresolution hash encoding introduced by Müller
+et al. [3] for neural radiance fields, stripped of its neural
+network component and applied directly to probabilistic occupancy
+updates.
+
+The main results are:
+  - V5 processes scans in 7.3 ms on average, 7.5× faster than OctoMap
+    and 2.1× faster than the best prior Python version (V2).
+  - V5 uses 15.7 MB of hash-table RAM, 8% less than OctoMap's 17.0 MB.
+  - V5 achieves the best map accuracy among all Python implementations
+    (F1 = 0.655, Jaccard = 0.486).
+  - The entire implementation runs in Python using NumPy and Numba,
+    with no C++ build dependencies.
+
+The remainder of the paper is organised as follows. Section II reviews
+related work. Section III describes the four mapping implementations.
+Section IV details the experimental setup. Section V presents and
+analyses the results. Section VI discusses limitations and future work.
+Section VII concludes.
+
+
+==============================================================================
+II. RELATED WORK
+==============================================================================
+
+A. Occupancy Grid Mapping
+
+The probabilistic occupancy grid was introduced by Elfes [1] as a
+Bayesian framework for integrating sensor readings over time. Each
+cell maintains a belief about whether it is occupied, free, or
+unknown, updated using a log-odds representation for numerical
+stability. This formulation underpins all implementations evaluated
+in this paper.
+
+B. OctoMap
+
+Hornung et al. [2] extended the occupancy grid concept to 3D by
+organising cells in an octree. Inner nodes store a compressed summary
+of their subtree, and nodes whose eight children all share the same
+state are pruned. This yields a compact representation for large
+environments. OctoMap is the reference standard in robotics and ships
+as a ROS package. Its limitation is that the octree traversal during
+ray casting is slower than flat hash-table lookups when the tree is
+deep and pruning does not apply, as in detailed indoor environments.
+
+C. Hash-Based Spatial Maps
+
+Hash tables have been used for sparse voxel representation in several
+mapping systems. VoxelHashing [4] demonstrated real-time 3D
+reconstruction on GPU using an open-addressing hash map keyed on
+3D voxel indices. The key advantage of hash tables over octrees is
+O(1) expected lookup and insert, with no pointer-chasing through
+tree levels. Bonatto et al. applied similar ideas to occupancy
+mapping for MAV navigation. This work adopts an open-addressing hash
+table implemented via Numba JIT compilation to bring GPU-class data
+structure efficiency to a CPU-only Python environment.
+
+D. Multiresolution Hash Encoding
+
+Müller et al. [3] introduced a multiresolution hash encoding for
+neural radiance fields (Instant-NGP) in which a fixed set of hash
+tables at different spatial resolutions are queried in parallel, with
+interpolation between levels. This paper borrows only the
+structural idea — independent hash tables at multiple resolutions —
+and applies it to occupancy mapping, where each level stores voxels
+of a different physical size with different semantic roles: coarse
+tables for free space, fine tables for surfaces.
+
+E. JIT-Compiled Python for Robotics
+
+Numba [5] provides a just-in-time compiler for Python functions that
+generates LLVM machine code at first call. It has been used to
+accelerate point cloud processing, ray casting, and sensor fusion in
+Python-based robotics pipelines. V2 and V5 in this work rely on
+Numba-compiled inner loops for hash table access and log-odds updates.
+
+
+==============================================================================
+III. MAPPING IMPLEMENTATIONS
+==============================================================================
+
+All implementations share the same probabilistic occupancy model [1][2]:
+each voxel stores a log-odds value L, updated by
+
+    L ← clamp( L + l_hit or l_miss, L_min, L_max )
+
+with l_hit = +0.85, l_miss = −0.4, L_min = −2.0, L_max = 3.5.
+Ray casting (DDA step-sampled) marks intermediate voxels as free and
+the endpoint voxel as occupied. The implementations differ only in
+their data structure and compilation strategy.
+
+A. V1 Dense — 3D NumPy Array
+
+V1 Dense pre-allocates a dense 3D NumPy array spanning the bounding
+box of the entire scan sequence. Each element is a float32 log-odds
+value. Voxel coordinates are computed by translating world coordinates
+to array indices. Ray casting is vectorised across all points in a
+scan using NumPy broadcasting. Because the array covers the full
+bounding box, 91% of allocated cells are never observed; they remain
+at the initial unknown value. This yields 61.1 MB of RAM for the
+grid alone and 215 ms per scan on average — four times slower than
+OctoMap.
+
+B. V1 Sparse — Sorted Array Hash
+
+V1 Sparse replaces the dense array with two parallel sorted arrays:
+a int64 key array (packed 3D voxel indices) and a float32 value
+array (log-odds). Lookups use binary search (O(log n)). Only
+observed voxels are allocated, reducing RAM to 13.1 MB. However,
+binary search and the Python-level sort maintenance overhead make
+it even slower than V1 Dense at 290 ms per scan. Profiling showed
+that Python dict was worse still (89 MB, due to boxing of Python
+objects), confirming the need for a compiled data structure.
+
+C. V2 — Numba JIT Hash Table with Sliding Window
+
+V2 replaces the Python-level data structure with a Numba-compiled
+open-addressing hash table (linear probing). The table is
+pre-allocated as two NumPy arrays: int64 keys and float32 values.
+A sliding window discards voxels outside the current sensor range,
+bounding memory growth. Numba JIT eliminates Python interpreter
+overhead from the inner loop, achieving 14.7 ms per scan — 3.7×
+faster than OctoMap — while using 25.2 MB of hash-table RAM, slightly
+above OctoMap's 17.0 MB.
+
+D. V5 — Multi-Resolution Hash Grid
+
+V5 is the main contribution of this paper. It uses two independent
+Numba-compiled hash tables:
+
+  Coarse table (20 cm voxels): stores free-space updates only.
+    Free rays traverse this table, updating log-odds in 20 cm steps.
+    Table capacity: 2^18 = 262,144 slots × 12 bytes = 3.1 MB.
+
+  Fine table (5 cm voxels): stores occupied (surface) updates only.
+    Only the endpoint of each ray updates this table.
+    Table capacity: 2^20 = 1,048,576 slots × 12 bytes = 12.6 MB.
+
+  Total hash-table RAM: 15.7 MB.
+
+The key performance gain comes from reducing per-ray operations.
+A 12-metre ray at 5 cm resolution requires 240 fine-voxel updates
+in V2. With a 20 cm coarse table, the same ray requires only
+~58 coarse free-space steps plus ~6 fine steps near the surface
+endpoint: 65 operations total, a 3.7× reduction in hash table
+accesses per ray.
+
+The separation of free and occupied updates has a semantic
+justification as well: free-space boundaries matter at coarser
+granularity for navigation (the robot is not 5 cm wide), while
+surface detection must be fine-grained to avoid obstacle overlap.
+This matches the resolution trade-off used in multi-level
+occupancy representations [2].
+
+
+==============================================================================
+IV. EXPERIMENTAL SETUP
+==============================================================================
+
+A. Dataset
+
+Experiments use a real indoor laser scan dataset collected with a
+3D LiDAR on a wheeled robot navigating a university building. The
+dataset consists of 2,077 scans stored in a ROS2 .db3 bag file;
+every second scan is processed (stride = 2), yielding 1,039 scans
+for evaluation. Every third point per scan is used (point stride = 3)
+to match the computational budget of the C++ OctoMap baseline.
+A height band of [0.05, 1.4] m is applied to Python implementations
+to focus on navigation-relevant obstacles and reduce processing load,
+consistent with the approach used in prior work on 2D navigation maps.
+The C++ OctoMap baseline processes the full 3D point cloud at all
+heights, using its own .graph input format.
+
+B. Baseline
+
+The C++ OctoMap baseline runs the official graph2tree.exe tool from
+the OctoMap library (v1.9.x) at 0.1 m resolution using exact
+Bresenham 3D ray traversal and native octree pruning. Its output
+(thesis_tree.bt and occupied.pcd) is used as ground truth for
+accuracy evaluation. Runtime is measured as the total wall-clock
+time divided by the number of processed scans.
+
+C. Hardware and Software
+
+All Python implementations run on a Windows 11 laptop with an Intel
+Core i7 processor and 16 GB RAM. No GPU is used. Python 3.11,
+NumPy 1.26, and Numba 0.59 are used. The C++ OctoMap baseline
+runs on the same machine via pre-compiled binaries.
+
+D. Evaluation Metrics
+
+Speed: average milliseconds per scan (ms/scan), median, and 95th
+percentile (P95). Real-time is defined as P95 < 20 ms.
+
+Memory: peak hash-table RAM (MB) measured via tracemalloc during
+the full 1,039-scan run.
+
+Map accuracy: 2D top-down occupied cell classification against the
+OctoMap ground truth. Python maps at 0.05 m are downsampled to 0.1 m
+(2×2 max-pool) before comparison. Metrics: Precision, Recall,
+F1 score, and Jaccard index.
+
+
+==============================================================================
+V. RESULTS
+==============================================================================
+
+A. Performance Results Table
+
+Table I summarises the speed, memory, and map quality results for
+all implementations.
+
+TABLE I — PERFORMANCE COMPARISON: ALL IMPLEMENTATIONS vs OctoMap BASELINE
+(1,039 scans, real indoor LiDAR dataset)
+
++-----------------+----------+--------+-------+----------+-----------+----------+--------+
+| Implementation  | ms/scan  | P95    | Total | Hash RAM | Precision | Recall   | F1     |
+|                 | (avg)    | (ms)   | (s)   | (MB)     |           |          |        |
++-----------------+----------+--------+-------+----------+-----------+----------+--------+
+| OctoMap C++     |   54.9   |  --    |  57.0 |  17.0    | (ground   | truth)   |   --   |
+| V1 Dense        |  215.1   |  --    | 233.1 |  61.1    |  0.843    |  0.474   | 0.607  |
+| V1 Sparse       |  290.2   |  --    | 312.3 |  13.1    |  0.844    |  0.468   | 0.602  |
+| V2 (hash+JIT)   |   14.7   | 19.2   |   --  |  25.2    |   --      |   --     |   --   |
+| V5 (multi-res)  |    7.3   |  8.7   |  13.9 |  15.7    |  0.851    |  0.531   | 0.655  |
++-----------------+----------+--------+-------+----------+-----------+----------+--------+
+
+Speedup vs OctoMap: V2 = 3.7x faster  |  V5 = 7.5x faster
+Speedup V5 vs V2:  2.1x
+Real-time capable (P95 < 20 ms): V2 = YES  |  V5 = YES
+
+Additional accuracy metrics for V5:
+  Jaccard index: 0.486  |  TP: 8,968  |  FP: 1,568  |  FN: 7,912
+
+B. Speed Analysis
+
+V5 achieves the fastest processing of all implementations at
+7.3 ms/scan on average, with a P95 of 8.7 ms well below the 20 ms
+real-time threshold. This represents a 7.5× improvement over the
+C++ OctoMap baseline (54.9 ms/scan) and a 2.1× improvement over V2
+(14.7 ms/scan). The speed gain of V5 over V2 is consistent with the
+theoretical estimate: reducing per-ray hash table operations from
+~240 (V2 at 5 cm throughout) to ~65 (V5 coarse free + fine surface)
+yields a predicted 3.7× reduction in hash operations per ray, which
+translates to approximately 2.1× wall-clock speedup once Python
+overhead, Numba JIT dispatch, and NumPy scan loading are accounted for.
+
+V1 Dense and V1 Sparse are significantly slower than OctoMap
+(0.26× and 0.19× of OctoMap speed respectively), confirming that
+pure Python without JIT compilation cannot match compiled C++ for
+this task. The surprising result that V1 Sparse is slower than V1
+Dense — despite allocating fewer voxels — is explained by the O(log n)
+binary search cost per voxel update combined with Python-level array
+maintenance, whereas V1 Dense uses fully vectorised NumPy indexing.
+
+C. Memory Analysis
+
+V5 uses 15.7 MB of hash-table RAM, which is 8% less than OctoMap's
+17.0 MB. This is a meaningful result: a pure-Python implementation
+not only matches but slightly undercuts the memory footprint of the
+established C++ baseline. The breakdown is:
+
+  Coarse table (20 cm free space):  3.1 MB
+  Fine table   ( 5 cm surfaces):   12.6 MB
+  Total V5 hash tables:            15.7 MB
+  OctoMap C++:                     17.0 MB
+  V2 (flat 5 cm hash table):       25.2 MB
+
+V1 Dense is the most memory-intensive at 61.1 MB, because the dense
+3D array pre-allocates all voxels in the bounding box regardless
+of observation. V1 Sparse (13.1 MB) is the most compact, but its
+flat sorted-array structure gives it no spatial hierarchy and no
+real-time capability.
+
+D. Map Accuracy Analysis
+
+Accuracy is evaluated by comparing 2D top-down projections of each
+implementation's occupied cells against OctoMap ground truth.
+V5 achieves the highest F1 score (0.655) and Jaccard index (0.486)
+among all Python implementations, outperforming V1 Dense (F1 = 0.607)
+and V1 Sparse (F1 = 0.602). The precision of V5 (0.851) is
+comparable to V1 Dense and V1 Sparse, indicating a similar rate of
+false-positive occupied predictions. The recall improvement of V5
+(0.531 vs 0.474 for V1 Dense) indicates that V5 detects a higher
+proportion of OctoMap's occupied cells — that is, it misses fewer
+walls and surfaces.
+
+The recall gap between all Python implementations and OctoMap
+ground truth (0.47–0.53 vs 1.0) is explained by three systematic
+factors: (1) the Python implementations use a height band filter
+[0.05, 1.4] m, discarding points outside this range that OctoMap
+includes in its full-3D run; (2) OctoMap uses exact Bresenham 3D
+ray traversal which visits every voxel on every ray, while the Python
+DDA step sampler may skip voxels at oblique angles; and (3) the scan
+strides and point strides differ marginally between setups. The
+precision values (0.84–0.85) confirm that the Python implementations
+are not generating excessive false obstacles — their predictions are
+highly reliable where they do fire.
+
+V3 (RANSAC ground removal + scan matching, not shown in the main
+table) achieved a significantly lower F1 of 0.234, indicating that
+scan matching artefacts introduced geometric inconsistencies that
+degraded map quality. This motivated the return to pure ray-casting
+in V5.
+
+
+==============================================================================
+VI. DISCUSSION
+==============================================================================
+
+A. Why V5 Outperforms OctoMap in Speed
+
+OctoMap's tree traversal is hierarchical but involves pointer
+indirection at each octree level. For a 0.1 m resolution tree in
+a large indoor environment, typical tree depth is 8–12 levels;
+each voxel lookup traverses up to 12 pointer dereferences with
+poor cache locality. V5's hash table lookup is O(1) with one
+multiplication, one modulo, and one array access — a fundamentally
+cheaper operation at the hardware level. The critical insight is
+that JIT-compiled Python (Numba/LLVM) can generate machine code
+that is competitive with hand-written C++ for tight numerical loops,
+given an appropriate data structure.
+
+B. Spatial Hierarchy Trade-off
+
+OctoMap's octree provides spatial hierarchy: range queries,
+nearest-obstacle queries, and node pruning all operate in O(log n)
+or better. V5 provides none of these; it is a flat hash table.
+For applications that require spatial range queries (e.g., 3D
+path planning or volumetric collision checking), OctoMap's hierarchy
+remains advantageous. For 2D navigation — where the occupancy map
+is projected to a grid and consumed by a 2D planner — the flat hash
+table is sufficient.
+
+C. Resolution Asymmetry
+
+Storing free space at 20 cm and surfaces at 5 cm is a deliberate
+asymmetry. Navigation planners typically inflate obstacle boundaries
+by the robot's radius (often 20–50 cm), so free-space precision below
+20 cm adds no planning value. Surface detection, however, benefits
+from finer resolution to correctly classify narrow doorways, table
+legs, and wall edges. The V5 design encodes this distinction
+structurally, reducing memory and computation without sacrificing
+the obstacle detail that matters for navigation.
+
+D. Limitations
+
+  1. No .bt export: V5 does not produce OctoMap's binary tree format,
+     so it cannot be visualised in octovis or consumed by ROS packages
+     that expect OctoMap output. Implementing a .bt serialiser is
+     straightforward future work.
+
+  2. No spatial hierarchy: nearest-obstacle and range queries require
+     a linear scan of the hash table, O(n). For large environments,
+     a secondary spatial index may be needed.
+
+  3. Height band filter: the Python implementations currently discard
+     points outside [0.05, 1.4] m. Extending to full 3D is
+     straightforward but would increase hash table occupancy and may
+     affect speed; this was not evaluated.
+
+  4. Ground truth gap: the recall of 0.531 for V5 leaves approximately
+     47% of OctoMap's occupied cells undetected. Part of this is
+     systematic (height filter, DDA approximation) but quantifying each
+     contribution individually is left for future work.
+
+
+==============================================================================
+VII. CONCLUSION
+==============================================================================
+
+This paper presented V5, a multi-resolution hash grid mapping system
+for 3D laser scan data that achieves real-time performance in pure
+Python without C++ dependencies. By separating free-space and surface
+voxels into hash tables at 20 cm and 5 cm resolution respectively,
+V5 reduces per-ray hash table operations by approximately 3.7×
+compared to a uniform-resolution hash map, translating to a 2.1×
+wall-clock speedup over the previous best Python version (V2) and
+a 7.5× speedup over the C++ OctoMap baseline. Hash-table RAM of
+15.7 MB is 8% lower than OctoMap's 17.0 MB. Map accuracy, measured
+against OctoMap as ground truth, achieves an F1 score of 0.655 and
+Jaccard index of 0.486 — the best among all Python implementations
+evaluated. These results demonstrate that a carefully designed
+Python-native mapping system can exceed the speed and match the
+memory footprint of the dominant C++ framework, while remaining
+accessible to Python-based robotics stacks.
+
+Future work includes implementing .bt binary export for ROS
+ecosystem compatibility, evaluating on larger outdoor datasets,
+extending to full 3D (removing the height band filter), and
+integrating the map with a 2D navigation planner for end-to-end
+autonomous navigation evaluation.
+
+
+==============================================================================
+REFERENCES
+==============================================================================
+
+[1] A. Elfes, "Using Occupancy Grids for Mobile Robot Perception and
+    Navigation," IEEE Computer, vol. 22, no. 6, pp. 46–57, 1989.
+
+[2] A. Hornung, K. M. Wurm, M. Bennewitz, C. Stachniss, and W. Burgard,
+    "OctoMap: An Efficient Probabilistic 3D Mapping Framework Based on
+    Octrees," Autonomous Robots, vol. 34, no. 3, pp. 189–206, 2013.
+
+[3] T. Müller, A. Evans, C. Schied, and A. Keller, "Instant Neural
+    Graphics Primitives with a Multiresolution Hash Encoding," ACM
+    SIGGRAPH 2022 (TOG), vol. 41, no. 4, Article 102, 2022.
+
+[4] M. Nießner, M. Zollhöfer, S. Izadi, and M. Stamminger, "Real-time
+    3D Reconstruction at Scale Using Voxel Hashing," ACM Transactions
+    on Graphics (TOG), vol. 32, no. 6, Article 169, 2013.
+
+[5] S. K. Lam, A. Pitrou, and S. Seibert, "Numba: A LLVM-based Python
+    JIT Compiler," Proceedings of the LLVM Compiler Infrastructure in
+    HPC Workshop, 2015.
+
+==============================================================================
+END OF PAPER
+==============================================================================

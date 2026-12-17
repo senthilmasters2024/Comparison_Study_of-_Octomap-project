@@ -1,0 +1,124 @@
+==============================================================================
+  COMPREHENSIVE COMPARISON: C++ OctoMap vs Python Dense vs Python Sparse
+  Bag: E:\my_thesis_run
+  Run: 2026-09-24 07:39:14
+==============================================================================
+
+==============================================================================
+  1. ALGORITHM & CONFIGURATION
+==============================================================================
+                              C++ OctoMap     Python Dense    Python Sparse   
+------------------------------------------------------------------------------
+  Implementation              graph2tree.exe  build_occupancy_grid.pysparse_occupancy_grid.py
+  Data structure              Octree (16-deep)3D numpy array  Sorted int64/float32 arrays
+  Ray casting                 Exact Bresenham 3DStep-sampled DDAStep-sampled DDA
+  Resolution (XY)             0.1m            0.05m           0.05m           
+  Resolution (Z)              0.1m            0.05m           0.05m           
+  Height band (Z)             full 3D (no Z cut — all heights)[0.05, 1.4]     [0.05, 1.4]     
+  Scans processed             1,038           1,039           1,039           
+  Scan stride                 2               2               2               
+  Point stride                3               3               3               
+
+==============================================================================
+  2. MAP CONTENT
+==============================================================================
+                              C++ OctoMap     Python Dense    Python Sparse   
+------------------------------------------------------------------------------
+  Occupied voxels             92,766          100,014         99,786          
+  Free voxels                 359,475         990,511         987,803         
+  Unknown voxels              N/A (not stored)11,134,751      N/A (not stored)
+  Total voxels allocated      574,579 nodes   12,225,276      1,087,589 touched
+  Coverage (observed %)       all observed cells8.92%           100% (only stores observed)
+  Occ. of observed (%)        20.5%           9.17%           9.2%            
+  Map area (XY m²)            ~397 (est.)     1129.6 m²       same as dense   
+
+==============================================================================
+  3. STORAGE EFFICIENCY
+==============================================================================
+                              C++ OctoMap     Python Dense    Python Sparse   
+------------------------------------------------------------------------------
+  RAM during processing       17.0 MB         61.1 MB (allocated)13.1 MB (in-use)
+    vs. dense ratio           0.28x (3.6x smaller)1.0x (baseline) 0.21x (4.7x smaller)
+  Equiv. full dense grid      39.7 MB (OctoMap own est.)61.1 MB (IS the dense grid)N/A (only allocates observed)
+------------------------------------------------------------------------------
+  Primary output file         thesis_tree.bt = 0.13 MBcheckpoint.npz = 61.1 MBsparse_chkpt.npz = 13.1 MB
+    compressed vs. RAM        0.008x          N/A (.npz is compressed)N/A (.npz is compressed)
+  Full tree (.ot)             1.84 MB         occupancy_log_odds.npy = 48.9 MBsame keys+vals arrays
+  Text/ASCII export           occupied.pcd = 1.23 MBoccupancy_grid.txt = 12.3 MBno text export  
+  Input scan data             thesis_scan.graph = 433.9 MBread directly from .db3read directly from .db3
+
+==============================================================================
+  4. PROCESSING SPEED
+==============================================================================
+                              C++ OctoMap     Python Dense    Python Sparse   
+------------------------------------------------------------------------------
+  Total time                  57 s            233.1 s         312.3 s         
+  Time per scan (avg)         54.9 ms         215.1 ms        290.2 ms        
+  Speedup vs C++              1.0x (baseline) 0.26x slower    0.19x slower    
+  Language overhead           None (compiled C++)Python interpreter + NumPyPython interpreter + NumPy
+  Parallelism                 Single thread   Single thread   Single thread   
+
+==============================================================================
+  5. ACCURACY — Python Dense vs Python Sparse Agreement
+==============================================================================
+------------------------------------------------------------------------------
+  Cells with data in both     86,274                                          
+  Cells that agree            86,274                                          
+    agree: both occupied      24,807                                          
+    agree: both free          61,467                                          
+  Cells that disagree         0                                               
+  Agreement percentage        100.0%                                          
+
+  Disagreement cause: step-sampled DDA raycasting accumulates identically
+  in both implementations (same log-odds math). Tiny differences (~<1%)
+  can arise from floating-point accumulation order during the
+  merge_into_sparse() reduceat vs np.add.at() in the dense path.
+
+==============================================================================
+  6. QUALITATIVE COMPARISON
+==============================================================================
+------------------------------------------------------------------------------
+  C++ OctoMap (standalone graph2tree.exe):
+    + Exact Bresenham 3D ray traversal: every voxel on every ray visited once
+    + Native octree pruning: 8 children with identical value merged to 1 node
+    + O(1) spatial range queries, incremental compression built-in
+    + Smallest .bt output file: 0.13 MB from 434 MB of scan data (3300:1)
+    + Standard ROS ecosystem format (readable by rviz, octovis, etc.)
+    - Requires C++ build toolchain + OctoMap library
+    - 0.1m resolution (coarser) unless re-run at finer resolution
+
+  Python Dense Grid (build_occupancy_grid.py):
+    + Pure Python + NumPy, no C++ required, zero build overhead
+    + Full 3D log-odds grid, identical probabilistic math to OctoMap
+    + Step-sampled DDA raycasting (vectorised across rays per frame)
+    + 0.05m resolution: 2x finer than the C++ run above
+    - Pre-allocates full rectangular bbox: 91% of cells stay 'unknown'
+    - 61 MB RAM for the grid (3.6x more than C++ OctoMap)
+    - No spatial hierarchy: O(1) lookup but no pruning/range queries
+
+  Python Sparse Grid (sparse_occupancy_grid.py):
+    + Same Python + NumPy, no C++ required
+    + Only allocates touched voxels: ~13 MB vs 61 MB for dense
+    + Smaller than C++ OctoMap in raw RAM (but different trade-offs)
+    + Logically identical result to dense (same math, same inputs)
+    - No spatial hierarchy: O(log n) lookup via binary search
+    - No pruning / range queries — flat sorted array only
+    - C++ OctoMap's extra ~4 MB buys hierarchy, pruning, standard I/O
+
+==============================================================================
+  7. SUMMARY TABLE
+==============================================================================
+
+  Metric                                C++ OctoMap     Python Dense    Python Sparse
+  --------------------------------------------------------------------------
+  Resolution (m)                                0.1             0.05             0.05
+  Occupied voxels                            92,766          100,014           99,786
+  RAM used (MB)                               17.02            61.13            13.05
+  Primary file on disk (MB)                    0.13            61.13            13.05
+  Total runtime (s)                              57           233.06           312.27
+  Language                                      C++     Python/NumPy     Python/NumPy
+  Raycasting                        Exact Bresenham      DDA approx.      DDA approx.
+  Spatial hierarchy                    Yes (octree)               No               No
+  Pruning                                       Yes               No               No
+
+==============================================================================

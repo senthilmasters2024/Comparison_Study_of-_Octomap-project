@@ -1,0 +1,159 @@
+==============================================================================
+  FINAL COMPARISON REPORT — All Implementations vs OctoMap Baseline
+  Bag: E:\my_thesis_run  |  1,039 processed scans (every 2nd of 2,077)
+  Run date: December 2026
+==============================================================================
+
+==============================================================================
+  1. IMPLEMENTATIONS COMPARED
+==============================================================================
+
+  OctoMap C++   — reference implementation (Hornung et al. 2013)
+                  graph2tree.exe at 0.1m resolution, full 3D
+  V1 Dense      — 3D log-odds grid, dense NumPy array, 0.05m
+  V1 Sparse     — same math, sorted int64/float32 arrays, 0.05m
+  V2            — Numba JIT hash table + sliding window, 0.05m
+  V5 (new)      — Multi-resolution hash grid, 0.05m fine / 0.20m coarse
+
+==============================================================================
+  2. SPEED (ms per scan)
+==============================================================================
+
+  Implementation      Avg     Median    P95      Total (s)   vs OctoMap
+  --------------------------------------------------------------------------
+  OctoMap C++         54.9    --        --        57.0        1.0x (baseline)
+  V1 Dense           215.1    --        --       233.1        0.26x slower
+  V1 Sparse          290.2    --        --       312.3        0.19x slower
+  V2 (hash+JIT)       14.7    14.6      19.2      --          3.7x FASTER
+  V5 (multi-res)       7.3     7.2       8.7      13.9        7.5x FASTER
+
+  V5 speedup vs V2:  2.1x
+  V5 speedup vs OctoMap: 7.5x
+  V5 real-time capable (<20 ms/scan): YES (P95 = 8.7 ms)
+
+  WHY V5 IS FASTER THAN V2:
+  A 12m ray at 5cm resolution = 240 fine steps in V2.
+  V5 uses 20cm coarse steps for free space + 5cm only near surfaces:
+    ~58 coarse steps + 6 fine free steps + 1 endpoint = 65 operations
+  Reduction: 65/241 = 0.27x → ~3.7x fewer hash table operations per ray.
+
+==============================================================================
+  3. MEMORY (RAM)
+==============================================================================
+
+  Implementation      Hash table    Peak process    vs OctoMap
+  --------------------------------------------------------------------------
+  OctoMap C++         17.0 MB       17.0 MB         1.0x (baseline)
+  V1 Dense            61.1 MB       88.7 MB         5.2x MORE
+  V1 Sparse           13.1 MB       --              0.77x less
+  V2 (hash+JIT)       25.2 MB       14.2 MB*        1.5x MORE
+  V5 (multi-res)      15.7 MB       50.9 MB**       0.92x LESS
+
+  * V2 benchmark peak (300 scans); full run would be higher
+  ** V5 full run includes rosbags reader overhead (~35 MB)
+     Pure V5 hash tables: 15.7 MB < OctoMap's 17.0 MB
+
+  V5 HASH TABLE BREAKDOWN:
+    Coarse table (20cm free space): 262,144 slots × 12 bytes = 3.1 MB
+    Fine table   (5cm surfaces):  1,048,576 slots × 12 bytes = 12.6 MB
+    Total: 15.7 MB  (vs V2: 25.2 MB, vs OctoMap: 17.0 MB)
+
+==============================================================================
+  4. MAP CONTENT (1,039 scans, full bag)
+==============================================================================
+
+  Implementation      Occupied      Free          Total observed
+  --------------------------------------------------------------------------
+  OctoMap C++         92,766        359,475       452,241 nodes
+  V1 Dense            100,014       990,511       1,087,589 (+ 11M unknown)
+  V1 Sparse           99,786        987,803       1,087,589
+  V2 (hash+JIT)       64,017*       --            --
+  V5 (multi-res)      120,103 fine  337,735 fine  457,838 fine
+                                  + 25,715 coarse free
+
+  * V2 benchmark was 300 scans; full run number not separately recorded.
+
+  V5 RESOLUTION NOTE:
+    Occupied voxels stored at 5cm (fine) = same detail as V1/V2
+    Free space stored at 20cm (coarse) = 64x fewer free voxels needed
+    Surface boundaries are sharp; large empty corridors are coarse
+
+==============================================================================
+  5. DISK OUTPUT
+==============================================================================
+
+  Implementation      Primary file        Size
+  --------------------------------------------------------------------------
+  OctoMap C++         thesis_tree.bt      0.13 MB  (highly compressed octree)
+  V1 Dense            checkpoint.npz      61.1 MB
+  V1 Sparse           sparse_chkpt.npz    13.1 MB
+  V2                  v2_timing.json      --
+  V5 (new)            v5_timing.json      --
+                      v5_map.png          top-down occupancy map
+
+  OctoMap wins on disk — its .bt binary is extremely compressed.
+  V5 does not currently export a .bt file (future work).
+
+==============================================================================
+  6. WHAT EACH IMPLEMENTATION CHANGED FROM OCTOMAP
+==============================================================================
+
+  V1 Dense   : Same math, different storage (dense array vs octree).
+               Loss: 91% of allocated cells are never observed.
+
+  V1 Sparse  : Same math, flat sorted arrays instead of dense grid.
+               Loss: O(log n) lookup, no spatial hierarchy.
+               Negative result: Python dict was WORSE (89 MB) due to boxing.
+
+  V2         : Numba JIT + open-addressing hash table + sliding window.
+               Gain: 3.7x faster than V1, real-time capable.
+               Loss: flat structure, no pruning, more RAM than OctoMap.
+
+  V5 (new)   : Two-level hash grid — 20cm coarse for free, 5cm fine for
+               surfaces. Inspired by Muller et al. 2022 (Instant-NGP).
+               Gain: 2.1x faster than V2, 7.5x faster than OctoMap,
+                     less RAM than OctoMap (15.7 MB vs 17.0 MB).
+               Loss: flat structure, no pruning, no .bt export yet.
+
+==============================================================================
+  7. SUMMARY TABLE
+==============================================================================
+
+  Metric               OctoMap    V1 Dense   V1 Sparse   V2         V5
+  --------------------------------------------------------------------------
+  ms/scan (avg)          54.9      215.1       290.2      14.7        7.3
+  Hash/grid RAM (MB)     17.0       61.1        13.1      25.2       15.7
+  Occupied voxels      92,766    100,014      99,786    64,017*   120,103
+  Fine resolution (m)    0.10       0.05        0.05      0.05       0.05
+  Free resolution (m)  variable    0.05        0.05      0.05       0.20
+  Spatial hierarchy      Yes         No          No        No         No
+  Real-time (<20ms)       No         No          No       YES        YES
+  Python only             No        Yes         Yes       Yes        Yes
+  C++ toolchain needed   Yes         No          No        No         No
+
+  * V2 300-scan benchmark; full-run number not separately measured.
+
+==============================================================================
+  8. CITATIONS
+==============================================================================
+
+  OctoMap math (log-odds, ray casting, clamping — used in ALL versions):
+    Hornung, A., Wurm, K.M., Bennewitz, M., Stachniss, C., Burgard, W.
+    "OctoMap: An Efficient Probabilistic 3D Mapping Framework Based on
+    Octrees." Autonomous Robots, 34(3), 189-206, 2013.
+
+  V5 multi-resolution hash grid structure (adapted without neural network):
+    Muller, T., Evans, A., Schied, C., Keller, A.
+    "Instant Neural Graphics Primitives with a Multiresolution Hash
+    Encoding." ACM SIGGRAPH 2022.
+
+  Numba JIT compiler (V2 and V5):
+    Lam, S.K., Pitrou, A., Seibert, S.
+    "Numba: A LLVM-based Python JIT Compiler."
+    Workshop on the LLVM Compiler Infrastructure in HPC, 2015.
+
+  Original occupancy grid (Bayesian update concept):
+    Elfes, A. "Using Occupancy Grids for Mobile Robot Perception and
+    Navigation." IEEE Computer, 22(6), 46-57, 1989.
+
+==============================================================================

@@ -1,0 +1,13 @@
+V2 Benchmark Report — 300 scans
+==================================================
+Metric                             V1 Dense    V1 Sparse  V2 Proposed
+-----------------------------------------------------------------
+Avg ms/scan                            72.7        196.9         11.6
+Median ms/scan                         73.4        184.9         11.4
+P95 ms/scan                            86.2        271.2         15.8
+Total s                                21.8         59.1          5.3
+Peak RAM MB                            88.7        101.9         60.6
+Occupied voxels                       63597        63597        64017
+
+V2 speedup vs V1 Dense: 6.3x
+Real-time capable: YES

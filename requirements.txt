@@ -1,0 +1,13 @@
+# Core pipeline (dense grid, sparse "minimal store" grid, visualization).
+# No ROS2 install required -- `rosbags` reads ROS2 .db3 bag files in pure Python.
+rosbags>=0.11
+numpy>=1.24
+matplotlib>=3.7
+
+# Only needed for src/compare_octomap.py and the --compare flag of
+# src/visualize.py, which run the real OctoMap C++ core via its Python
+# bindings as the exposé's Step 1 reference implementation. This package
+# compiles OctoMap's C++ sources at install time, so it needs a C++ build
+# toolchain (see README "OctoMap C++ core" section). Comment this line out
+# if you only want the pure-Python dense/sparse pipeline.
+octomap-python

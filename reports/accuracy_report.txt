@@ -1,0 +1,55 @@
+
+============================================================================================================
+  MAP ACCURACY EVALUATION — Python Implementations vs C++ OctoMap Ground Truth
+============================================================================================================
+  NOTE: V2 (Sliding Window) excluded — only one partial tile persisted to disk.
+        Full map state is not recoverable without re-running the pipeline.
+
+============================================================================================================
+  OPTION A — Same-resolution comparison (0.05 m vs 0.05 m)
+============================================================================================================
+  Ground truth : octomap_checkpoint.bt  (OctoMap Python bindings, compare_octomap.py)
+  GT resolution: 0.05m — same as Python versions, NO downsampling required
+  Metric basis : 2D top-down occupied cell classification at 0.05m
+  Advantage    : apples-to-apples — same bag, same resolution, same log-odds parameters
+
+  Implementation          Precision   Recall       F1   Jaccard  GT cells  Py cells       TP       FP       FN
+  ------------------------------------------------------------------------------------------------------------
+  V1 Dense (0.05m)           0.7174   0.7336   0.7254    0.5691    24,459    25,010   17,942    7,068    6,517
+  V1 Sparse (0.05m)          0.7209   0.7311   0.7260    0.5698    24,459    24,806   17,883    6,923    6,576
+  V3 (0.05m)                 0.5106   0.1460   0.2271    0.1281    24,459     6,994    3,571    3,423   20,888
+  V5 (0.05m)                 0.5992   0.3342   0.4291    0.2731    24,457    13,642    8,174    5,468   16,283
+
+============================================================================================================
+  OPTION B — Standard-resolution comparison (Python 0.05 m downsampled → 0.1 m GT)
+============================================================================================================
+  Ground truth : thesis_tree_readable.pcd  (OctoMap C++ v1.9.x, graph2tree.exe)
+  GT resolution: 0.1m — OctoMap default / robotics convention
+  Py resolution: 0.05m — downsampled to 0.1m (2×2 max-pool) for comparison
+  Metric basis : 2D top-down occupied cell classification at 0.1m
+  Advantage    : compares at the standard navigation scale (Hornung et al. 2013)
+
+  Implementation          Precision   Recall       F1   Jaccard  GT cells  Py cells       TP       FP       FN
+  ------------------------------------------------------------------------------------------------------------
+  V1 Dense (0.05m)           0.8433   0.4742   0.6071    0.4358    16,880     9,492    8,005    1,487    8,875
+  V1 Sparse (0.05m)          0.8440   0.4679   0.6020    0.4306    16,880     9,358    7,898    1,460    8,982
+  V3 (0.05m)                 0.6905   0.1408   0.2338    0.1324    16,880     3,441    2,376    1,065   14,504
+  V5 (0.05m)                 0.8512   0.5313   0.6542    0.4861    16,880    10,536    8,968    1,568    7,912
+
+============================================================================================================
+  INTERPRETATION
+============================================================================================================
+  Precision: fraction of a Python implementation's occupied predictions confirmed by GT.
+             Low precision = too many false walls / spurious obstacles.
+  Recall   : fraction of GT occupied cells that Python detects.
+             Low recall = missed walls / gaps in coverage.
+  F1       : balanced score (harmonic mean). Best single-number comparison.
+  Jaccard  : stricter set-overlap metric (intersection / union).
+
+  LIMITATION (both options): GT only encodes occupied voxels.
+  Free and unobserved cells are both coded 0 in the GT grid, so FP may
+  include cells in regions the GT scan never visited.
+
+  OctoMap C++ is treated as ground truth because it uses exact Bresenham 3D
+  ray traversal (visits every voxel on every ray) with native octree pruning,
+  the established robotics standard (Hornung et al., AuRo 2013).

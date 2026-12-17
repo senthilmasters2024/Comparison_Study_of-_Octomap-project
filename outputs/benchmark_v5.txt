@@ -1,0 +1,26 @@
+=================================================================
+  V2 vs V5 Benchmark — 300 scans, same ROS2 bag
+=================================================================
+  Metric                                      V2          V5
+-----------------------------------------------------------------
+  Resolution (free space)                 0.05 m      0.20 m
+  Resolution (surfaces)                   0.05 m      0.05 m
+  Avg ms/scan                              14.68        7.01
+  Median ms/scan                           14.55        7.03
+  P95 ms/scan                              19.23        8.45
+  Peak RAM (MB)                            14.18        5.72
+  Hash table RAM (MB)                      25.17       15.73
+  Occupied voxels (fine)                   64084       74792
+-----------------------------------------------------------------
+  V5 speedup vs V2: 2.09x
+  Real-time capable (<20 ms): V2=YES  V5=YES
+=================================================================
+
+For reference (from full run reports):
+  OctoMap C++ (graph2tree.exe): ~55 ms/scan, 17.0 MB RAM
+  V1 Dense (NumPy):             ~72 ms/scan, 88.7 MB RAM
+
+V5 design: free space stored at 20cm (coarse hash table),
+  surfaces stored at 5cm (fine hash table).
+  Inspired by: Muller et al. 2022, Instant-NGP multiresolution hash.
+  Probabilistic model: Hornung et al. 2013, OctoMap (unchanged).

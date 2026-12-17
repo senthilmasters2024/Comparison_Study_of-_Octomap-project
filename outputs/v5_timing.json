@@ -1,0 +1,25 @@
+{
+  "implementation": "v5_multiresolution_hash_grid",
+  "resolution_fine_m": 0.05,
+  "resolution_coarse_m": 0.2,
+  "near_surface_zone_m": 0.3,
+  "height_band_m": [
+    0.05,
+    1.4
+  ],
+  "scan_stride": 2,
+  "point_stride": 3,
+  "scans_processed": 1039,
+  "total_scans_in_bag": 2077,
+  "fine_occupied_voxels": 120103,
+  "fine_free_voxels": 337735,
+  "coarse_free_entries": 25715,
+  "coarse_table_ram_mb": 3.15,
+  "fine_table_ram_mb": 12.58,
+  "total_hash_ram_mb": 15.73,
+  "peak_process_ram_mb": 50.86,
+  "timing_total_s": 12.0,
+  "timing_per_scan_ms_avg": 5.87,
+  "timing_per_scan_ms_median": 5.73,
+  "timing_per_scan_ms_p95": 7.14
+}

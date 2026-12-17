@@ -1,0 +1,20 @@
+{
+  "implementation": "v3_2d_grid_ransac_scan_matching",
+  "resolution_m": 0.05,
+  "scan_stride": 2,
+  "point_stride": 3,
+  "scans_processed": 1039,
+  "total_scans_in_bag": 2077,
+  "grid_shape_ny_nx": [
+    721,
+    628
+  ],
+  "occupied_cells": 6994,
+  "free_cells": 73148,
+  "unknown_cells": 372646,
+  "grid_ram_mb": 1.81,
+  "peak_process_ram_mb": 11.68,
+  "timing_total_s": 252.06,
+  "timing_per_scan_ms_avg": 228.94,
+  "timing_per_scan_ms_median": 190.26
+}

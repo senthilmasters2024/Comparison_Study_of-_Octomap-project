@@ -1,0 +1,280 @@
+================================================================================
+  OctoMap C++ Codebase — Class Architecture Explained
+  For: Senthil Arumugam Ramasamy | M.Sc. Information Technology
+  Frankfurt University of Applied Sciences | Supervisor: Prof. Dr. Peter Nauth
+================================================================================
+
+
+================================================================================
+LAYER 1 — MATH (Foundation, no dependencies on anything else)
+================================================================================
+
+Location: octomap/include/octomap/math/
+          octomap/src/math/
+
+  Vector3      → Represents a 3D point or vector (x, y, z as doubles)
+                 Used for: sensor origin, point coordinates, translations
+
+  Quaternion   → Represents a 3D rotation (w, x, y, z as doubles)
+                 Used for: orientation of robot/sensor at each scan pose
+
+  Pose6D       → Combines Vector3 (position) + Quaternion (rotation)
+                 = "where the robot was AND which way it was facing"
+                 Used for: each ScanNode's pose in the ScanGraph
+
+These three classes are the lowest level. Everything else in OctoMap
+depends on them. Nothing in OctoMap works without these.
+
+
+================================================================================
+LAYER 2 — NODE CLASSES (What gets stored inside the tree)
+================================================================================
+
+Location: octomap/include/octomap/OcTreeDataNode.h
+          octomap/include/octomap/OcTreeNode.h
+          octomap/include/octomap/ColorOcTree.h
+          octomap/include/octomap/CountingOcTree.h
+          octomap/include/octomap/OcTreeStamped.h
+
+Class hierarchy:
+
+  AbstractOcTreeNode
+      |
+      +-- OcTreeDataNode<T>         Template class. Stores any data type T.
+              |                     Also manages 8 child pointers (the octree
+              |                     branching — each node can have up to 8
+              |                     children, one per octant of 3D space).
+              |
+              +-- OcTreeNode                  T = float  <-- THE MAIN NODE CLASS
+              |       |                       The float is the log-odds value.
+              |       |                       Positive = occupied, Negative = free.
+              |       |                       Zero / never updated = unknown.
+              |       |
+              |       +-- OcTreeNodeStamped   Adds: uint32 timestamp
+              |                               Used by OcTreeStamped tree.
+              |
+              +-- ColorOcTree::ColorOcTreeNode
+              |       Adds: uint8 r, g, b (RGB color per voxel)
+              |       Used when you want a colored 3D map.
+              |
+              +-- CountingOcTree::CountingOcTreeNode
+                      Adds: uint32 hit counter
+                      Used for counting how many times a voxel was hit.
+
+KEY POINT:
+  OcTreeNode is the node that YOUR thesis data uses.
+  It stores ONE float — the log-odds value for that voxel.
+  That single float is how OctoMap knows if a voxel is occupied or free.
+
+  Log-odds value > 0  →  Occupied  (more hits than misses observed)
+  Log-odds value < 0  →  Free      (more ray passes than hits)
+  Never updated       →  Unknown   (no ray ever touched this voxel)
+
+
+================================================================================
+LAYER 3 — TREE CLASSES (The actual octree logic)
+================================================================================
+
+Location: octomap/include/octomap/AbstractOcTree.h
+          octomap/include/octomap/OcTreeBaseImpl.h
+          octomap/include/octomap/OcTreeBase.h
+          octomap/include/octomap/AbstractOccupancyOcTree.h
+          octomap/include/octomap/OccupancyOcTreeBase.h
+          octomap/include/octomap/OcTree.h
+
+Class hierarchy:
+
+  AbstractOcTree
+      |         Responsibilities: factory pattern (create tree from file),
+      |         file I/O interface, tree type registration.
+      |         Does NOT store nodes or do spatial operations.
+      |
+      +-- OcTreeBaseImpl<NODE, INTERFACE>      Core tree class (template).
+              |   Responsibilities:
+              |     - Allocates and manages tree nodes in memory
+              |     - insert / search / delete nodes
+              |     - prune (merge children with same value → saves memory)
+              |     - expand (split a pruned node back into 8 children)
+              |     - coordinate ↔ key conversion
+              |     - all iterators (leaf_iterator, tree_iterator, bbx_iterator)
+              |
+              +-- OcTreeBase<NODE>
+              |       Non-occupancy tree. Used by CountingOcTree.
+              |       CountingOcTree: counts ray hits per voxel (no log-odds).
+              |
+              +-- AbstractOccupancyOcTree
+                      |   Responsibilities:
+                      |     - Stores log-odds parameters (probHit, probMiss,
+                      |       clampingThresMin, clampingThresMax)
+                      |     - isNodeOccupied() / isNodeAtThreshold()
+                      |     - writeBinary() / readBinary() for .bt files
+                      |     - writeFull() / readFull() for .ot files
+                      |
+                      +-- OccupancyOcTreeBase<NODE>
+                              |   Responsibilities (THE IMPORTANT ONE):
+                              |     - insertPointCloud()    ← feeds scans into tree
+                              |     - insertPointCloudRays()
+                              |     - castRay()             ← ray casting query
+                              |     - updateNode()          ← update one voxel
+                              |     - integrateHit()        ← add L_OCC to node
+                              |     - integrateMiss()       ← add L_FREE to node
+                              |     - updateNodeLogOdds()   ← core update rule
+                              |     - integrateMissOnRay()  ← Bresenham ray walk
+                              |     - updateInnerOccupancy()← propagate up tree
+                              |     - toMaxLikelihood()     ← snap to 0/1 values
+                              |
+                              +-- OcTree              NODE = OcTreeNode
+                              |   THE MAIN CLASS.     This is what graph2tree.exe
+                              |                       creates. This is what
+                              |                       thesis_tree.bt contains.
+                              |
+                              +-- OcTreeStamped       NODE = OcTreeNodeStamped
+                              |   Adds time-stamping to each node.
+                              |
+                              +-- ColorOcTree         NODE = ColorOcTreeNode
+                                  Adds RGB color to each node.
+
+
+================================================================================
+LAYER 4 — DATA INPUT CLASSES (Scan / Point Cloud handling)
+================================================================================
+
+Location: octomap/include/octomap/Pointcloud.h
+          octomap/include/octomap/ScanGraph.h
+
+  Pointcloud
+      A single scan frame: just a std::vector of Vector3 points.
+      One Pointcloud = one LiDAR scan = all points from one timestamp.
+
+  ScanNode
+      = Pointcloud  (the points)
+      + Pose6D      (where the robot was when the scan was taken)
+      + uint32 id   (scan sequence number)
+
+  ScanGraph
+      = sequence of ScanNodes + edges between them
+      This is what thesis_scan.graph contains.
+      graph2tree.exe reads a ScanGraph and feeds each ScanNode into OcTree.
+
+  ScanEdge
+      Links two ScanNodes with a relative transform.
+      (Not used in the thesis pipeline — we have 0 edges in thesis_scan.graph)
+
+
+================================================================================
+LAYER 5 — ADDRESSING SYSTEM (How voxels are located in the tree)
+================================================================================
+
+Location: octomap/include/octomap/OcTreeKey.h
+
+  OcTreeKey
+      = three uint16_t integers: (x_key, y_key, z_key)
+      Every voxel in the tree has one unique OcTreeKey.
+      The tree converts between real-world coordinates and keys:
+
+        coordToKey(x, y, z)  →  OcTreeKey   (world coords to tree address)
+        keyToCoord(key)       →  point3d     (tree address to world coords)
+
+      Why keys instead of coordinates?
+        - Integer keys are exact (no floating point errors)
+        - Keys directly encode which path to take down the tree
+        - Faster than comparing floats at each of the 16 tree levels
+
+
+================================================================================
+HOW A SCAN GETS INTO THE TREE — THE FULL CALL CHAIN
+================================================================================
+
+  graph2tree.exe
+      |
+      reads ScanGraph (thesis_scan.graph, 413 MB, ~1038 scan nodes)
+      |
+      for each ScanNode:
+          |
+          OcTree::insertPointCloud(scannode.scan, scannode.pose)
+              |
+              OccupancyOcTreeBase::insertPointCloud()
+                  |
+                  for each point in the scan:
+                      |
+                      +-- computeRayKeys(origin, endpoint)
+                      |       Bresenham 3D line algorithm.
+                      |       Returns all OcTreeKeys along the ray
+                      |       from sensor origin to the hit point.
+                      |       (Visits each voxel exactly once, no skips.)
+                      |
+                      +-- for each key ALONG the ray (free space):
+                      |       updateNode(key, occupied=false)
+                      |           integrateMiss(node)
+                      |               node->logOdds += L_FREE  (-0.405)
+                      |               clamp to L_MIN            (-2.0)
+                      |
+                      +-- for the ENDPOINT key (hit point):
+                              updateNode(key, occupied=true)
+                                  integrateHit(node)
+                                      node->logOdds += L_OCC   (+0.847)
+                                      clamp to L_MAX            (+3.5)
+      |
+      after ALL scans are inserted:
+          |
+          OcTree::updateInnerOccupancy()
+              Propagates occupancy values from leaf nodes up to inner nodes.
+              Required when lazy_eval=true was used during insertion.
+          |
+          OcTree::prune()
+              If all 8 children of a node have the same occupancy value,
+              delete the children and store the value in the parent only.
+              THIS is what saves memory — instead of 8 nodes, you store 1.
+          |
+          OcTree::writeBinary("thesis_tree.bt")
+              Writes the compressed tree to disk.
+              Only stores OCCUPIED and FREE leaf nodes (not unknown/unobserved).
+              Result: thesis_tree.bt = 0.13 MB  (from 413 MB of raw scan data)
+
+
+================================================================================
+LOG-ODDS PARAMETERS (matching OctoMap paper defaults)
+================================================================================
+
+  probHit         = 0.7    → L_OCC  = log(0.7/0.3)        =  +0.847
+  probMiss        = 0.4    → L_FREE = log(0.4/0.6)        =  -0.405
+  clampingThresMin= 0.1192 → L_MIN  = log(0.1192/0.8808)  =  -2.0
+  clampingThresMax= 0.971  → L_MAX  = log(0.971/0.029)    =  +3.5
+
+  These are the defaults set in AbstractOccupancyOcTree and used by OcTree.
+  Our Python script (build_occupancy_grid.py) uses the exact same values.
+
+
+================================================================================
+KEY FILES TO READ — IN THIS ORDER
+================================================================================
+
+  1. OcTreeNode.h            The voxel. Understand what one node stores.
+  2. OcTreeKey.h             How coordinates become tree addresses.
+  3. OcTreeDataNode.h        How 8 children are managed (octree branching).
+  4. OccupancyOcTreeBase.h   insertPointCloud, updateNode, castRay — core logic.
+  5. graph2tree.cpp          How your thesis data flows through all of the above.
+  6. ScanGraph.h             What thesis_scan.graph actually contains.
+
+
+================================================================================
+MEMORY RESULTS FROM YOUR THESIS DATA
+================================================================================
+
+  Input:   thesis_scan.graph         413.82 MB  (1038 scans, ~3.5 min recording)
+  Output:  thesis_tree.bt              0.13 MB  (binary compressed octree)
+           thesis_tree.bt.ot           1.79 MB  (full occupancy tree, .ot format)
+           thesis_tree.bt_ml.ot        1.59 MB  (max-likelihood tree)
+
+  OcTree in memory after loading:    17.02 MB   (452,241 leaf nodes)
+  Equivalent dense grid would cost:  39.72 MB   (OctoMap's own estimate)
+  Our Python dense grid (61 MB):     3.6x more  (91% unknown padding)
+  Our sparse flat array (13 MB):     23% less   (no spatial hierarchy)
+
+  C++ processing time (graph2tree.exe): ~57 seconds on CPU
+  No GPU required.
+
+
+================================================================================
+END OF DOCUMENT
+================================================================================

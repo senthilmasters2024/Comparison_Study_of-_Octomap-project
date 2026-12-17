@@ -1,0 +1,151 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="thesis-architecture" name="System Architecture">
+    <mxGraphModel dx="1773" dy="923" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1500" pageHeight="960" background="light-dark(#FFFFFF,#FFFFFF)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lbl_input" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="INPUT" vertex="1">
+          <mxGeometry height="25" width="70" x="20" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_topics" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="ROS2 TOPICS" vertex="1">
+          <mxGeometry height="25" width="100" x="20" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_pre" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="PRE-PROCESSING" vertex="1">
+          <mxGeometry height="25" width="130" x="20" y="252" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_impl" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="MAPPING IMPLEMENTATIONS" vertex="1">
+          <mxGeometry height="25" width="190" x="-6" y="371" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_out" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="OUTPUTS" vertex="1">
+          <mxGeometry height="25" width="80" x="20" y="612" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_eval" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="EVALUATION" vertex="1">
+          <mxGeometry height="25" width="90" x="20" y="732" as="geometry" />
+        </mxCell>
+        <mxCell id="bag" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fontStyle=1;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);" value="&lt;b style=&quot;color: rgb(237, 237, 237);&quot;&gt;ROS2 Bag File (.db3)&lt;/b&gt;&lt;br style=&quot;color: rgb(237, 237, 237); font-weight: 400;&quot;&gt;&lt;span style=&quot;color: rgb(237, 237, 237); font-weight: 400;&quot;&gt;Live laser scan recording - 2077 total | 1038 processed (stride ×2)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="55" width="280" x="560" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tf" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;/tf&lt;/b&gt;&lt;br&gt;TF transforms (odometry)&lt;br&gt;Robot pose at each timestamp" vertex="1">
+          <mxGeometry height="65" width="220" x="360" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="lidar" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;/rslidar_points&lt;/b&gt;&lt;br&gt;PointCloud2 - 3D laser scan&lt;br&gt;RSLiDAR sensor data" vertex="1">
+          <mxGeometry height="65" width="250" x="620" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="e_bag_tf" edge="1" parent="1" source="bag" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="tf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_bag_lidar" edge="1" parent="1" source="bag" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);" target="lidar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="preproc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;align=center;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b style=&quot;color: rgb(237, 237, 237); font-size: 10px; text-align: left;&quot;&gt;Shared Pre-processing Pipeline&lt;/b&gt;&lt;br style=&quot;color: rgb(237, 237, 237); font-size: 10px; font-weight: 400; text-align: left;&quot;&gt;&lt;span style=&quot;color: rgb(237, 237, 237); font-size: 10px; font-weight: 400; text-align: left;&quot;&gt;Trajectory loading from /tf | Map origin (x_min, y_min) from trajectory bounds | PointCloud decode &amp;amp; transform to odometry frame&lt;/span&gt;&lt;br style=&quot;color: rgb(237, 237, 237); font-size: 10px; font-weight: 400; text-align: left;&quot;&gt;&lt;span style=&quot;color: rgb(237, 237, 237); font-size: 10px; font-weight: 400; text-align: left;&quot;&gt;Height band filter [0.05 m – 1.40 m] | Range filter (&amp;lt; 12 m) | Scan stride ×2 | Point stride ×3 | Self-hit removal&lt;/span&gt;&lt;br style=&quot;color: rgb(237, 237, 237); font-size: 10px; font-weight: 400; text-align: left;&quot;&gt;&lt;i style=&quot;color: rgb(237, 237, 237); font-size: 10px; font-weight: 400; text-align: left;&quot;&gt;V3 override: height band [−0.10 m – 1.60 m] + RANSAC ground removal before mapping&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="840" x="230" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="e_tf_pre" edge="1" parent="1" source="tf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="preproc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_lidar_pre" edge="1" parent="1" source="lidar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.6;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="preproc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v1d" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;V1 Dense&lt;/b&gt;&lt;br&gt;3D NumPy log-odds array&lt;br&gt;DDA ray casting&lt;br&gt;&lt;br&gt;61 MB  |  72 ms/scan" vertex="1">
+          <mxGeometry height="120" width="175" x="60" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="v1s" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;V1 Sparse&lt;/b&gt;&lt;br&gt;Sorted int64/float32 arrays&lt;br&gt;DDA ray casting&lt;br&gt;&lt;br&gt;13 MB  |  197 ms/scan" vertex="1">
+          <mxGeometry height="120" width="175" x="255" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="v2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;V2&lt;/b&gt;&lt;br&gt;Numba JIT hash table&lt;br&gt;Sliding window (28 m × 28 m)&lt;br&gt;&lt;br&gt;25 MB  |  14.7 ms/scan" vertex="1">
+          <mxGeometry height="120" width="175" x="450" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="v3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;V3&lt;/b&gt;&lt;br&gt;Pure 2D grid&lt;br&gt;RANSAC ground removal&lt;br&gt;+ Scan matching" vertex="1">
+          <mxGeometry height="120" width="175" x="645" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="v5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;V5  ★ Best Result&lt;/b&gt;&lt;br&gt;Multi-resolution hash grid&lt;br&gt;Coarse 20 cm (free space)&lt;br&gt;Fine 5 cm (surfaces)&lt;br&gt;15.7 MB  |  7 ms/scan" vertex="1">
+          <mxGeometry height="120" width="195" x="845" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="cpp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;C++ OctoMap (Baseline)&lt;/b&gt;&lt;br&gt;graph2tree.exe&lt;br&gt;Exact Bresenham 3D ray casting&lt;br&gt;Octree pruning  |  0.1 m res.&lt;br&gt;17 MB  |  55 ms/scan" vertex="1">
+          <mxGeometry height="120" width="210" x="1115" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pre_v1d" edge="1" parent="1" source="preproc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="v1d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pre_v1s" edge="1" parent="1" source="preproc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.28;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="v1s">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pre_v2" edge="1" parent="1" source="preproc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="v2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pre_v3" edge="1" parent="1" source="preproc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.68;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="v3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_pre_v5" edge="1" parent="1" source="preproc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.86;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="out_map" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;2D Occupancy Map (PNG)&lt;/b&gt;&lt;br&gt;Top-down view — black/white/grey" vertex="1">
+          <mxGeometry height="55" width="210" x="175" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="out_bt" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;OctoMap .bt / .ot&lt;/b&gt;&lt;br&gt;Octovis-compatible binary export" vertex="1">
+          <mxGeometry height="55" width="210" x="530" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="out_json" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;Timing + Stats (JSON)&lt;/b&gt;&lt;br&gt;Per-scan timings, RAM usage" vertex="1">
+          <mxGeometry height="55" width="210" x="880" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v1d_map" edge="1" parent="1" source="v1d" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="out_map">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v1s_map" edge="1" parent="1" source="v1s" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.4;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="out_map">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v2_bt" edge="1" parent="1" source="v2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="out_bt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v3_map" edge="1" parent="1" source="v3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="out_map">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v5_bt" edge="1" parent="1" source="v5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="out_bt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v5_json" edge="1" parent="1" source="v5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.9;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="out_json">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eval_bench" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;Performance Benchmark&lt;/b&gt;&lt;br&gt;Speed (ms/scan)&lt;br&gt;Peak RAM (MB)&lt;br&gt;Voxel count" vertex="1">
+          <mxGeometry height="90" width="210" x="175" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="eval_acc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontStyle=1;" value="&lt;b&gt;Map Accuracy Evaluation&lt;/b&gt;&lt;br&gt;Precision  |  Recall  |  F1  |  Jaccard&lt;br&gt;Occupied cell classification&lt;br&gt;vs C++ OctoMap ground truth (0.1 m)" vertex="1">
+          <mxGeometry height="90" width="310" x="530" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="e_json_bench" edge="1" parent="1" source="out_json" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="eval_bench">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_map_acc" edge="1" parent="1" source="out_map" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="eval_acc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_bt_acc" edge="1" parent="1" source="out_bt" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;endArrow=classic;" target="eval_acc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cpp_acc" edge="1" parent="1" source="cpp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#DDA15E,#000000);" target="eval_acc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_gt" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=2;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="ground truth" vertex="1">
+          <mxGeometry height="20" width="90" x="980" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_box" parent="1" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=light-dark(#36393D,#000000);fontColor=light-dark(#000000,#000000);align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontStyle=1;" value="" vertex="1">
+          <mxGeometry height="90" width="210" x="1115" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="&lt;b&gt;Legend&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="80" x="1125" y="618" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_thick" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=3;labelBackgroundColor=none;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#DDA15E,#000000);fontColor=#FEFAE0;" value="" vertex="1">
+          <mxGeometry height="18" width="30" x="1125" y="643" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_thick_lbl" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;labelBackgroundColor=none;rounded=0;fontColor=light-dark(#000000,#000000);fontFamily=Helvetica;fontStyle=1;" value="Best result (V5)" vertex="1">
+          <mxGeometry height="18" width="120" x="1163" y="643" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_dash" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;labelBackgroundColor=none;fillColor=light-dark(#EEEEEE,#FFFFFF);strokeColor=#DDA15E;fontColor=#FEFAE0;" value="" vertex="1">
+          <mxGeometry height="18" width="30" x="1125" y="668" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_dash_lbl" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=9;labelBackgroundColor=none;rounded=0;fontColor=#FEFAE0;" value="External baseline" vertex="1">
+          <mxGeometry height="18" width="120" x="1163" y="668" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

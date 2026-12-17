@@ -1,0 +1,63 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Displays:
+    - Alpha: 0.85
+      Class: rviz_common/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: V5 Map
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /v5_map
+      Value: true
+
+    - Alpha: 1.0
+      Class: rviz_common/Path
+      Color:
+        R: 0
+        G: 220
+        B: 50
+      Enabled: true
+      Line Style: Lines
+      Line Width: 0.05
+      Name: Robot Path
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /v5_path
+      Value: true
+
+  Enabled: true
+  Global Options:
+    Background Color:
+      B: 48
+      G: 48
+      R: 48
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_common/MoveCamera
+    - Class: rviz_common/Select
+  Views:
+    Current:
+      Class: rviz_common/TopDownOrtho
+      Name: Top Down View
+      Scale: 15
+      X: 0
+      Y: 0
+Window Geometry:
+  Height: 900
+  Width: 1200
+  X: 50
+  Y: 50

@@ -1,0 +1,45 @@
+Real OctoMap (C++ core, octomap-python bindings) vs. our dense-grid script
+Same input: same bag, same self-hit filter, same height-band cut (0.05-1.40m),
+same resolution (0.05m), same scan/point subsampling, same log-odds defaults.
+
+leaf nodes:       452241
+total nodes:      574579
+tree depth:       16
+memoryUsage:      17.02 MB (actual sparse octree)
+memoryFullGrid:   39.72 MB (dense-grid equivalent, for comparison, tight to OctoMap's own bbox)
+occupied leaves:  92766
+free leaves:      359475
+
+--- Our dense-grid script (build_occupancy_grid.py), same run ---
+grid shape:       721 x 628 x 27 voxels (padded bbox from trajectory + max range)
+actual memory:    61.1 MB  (48.9 MB log_odds float32 + 12.2 MB observed bool)
+occupied voxels:  100014
+free voxels:      990511
+unknown voxels:   11134751  (91% of the grid -- padding/margin never observed)
+
+--- Memory comparison ---
+Our dense grid uses 61.1 MB actual RAM for the grid itself.
+Real OctoMap uses 17.0 MB actual RAM for the same mapped volume -- 3.6x less.
+Even OctoMap's own "if this were a dense grid" estimate (39.7 MB, computed
+against ITS tighter bounding box) is smaller than ours, because OctoMap's
+octree only ever allocates where a ray actually went, while our fixed grid
+pre-allocates a full rectangular box (trajectory bounds + max sensor range)
+including a large margin that was never observed at all (91% of our cells
+are "unknown" padding). This is the concrete, measured version of the
+sparse-octree-vs-dense-grid memory tradeoff described in the OctoMap paper.
+
+--- Visual / classification agreement ---
+Collapsed both maps across Z (same height band) onto the same top-down
+raster for comparison. Considering only cells where BOTH maps have data:
+  cells with data in both:  87866
+  agree (both occupied):    24227
+  agree (both free):        51864
+  disagree:                 11775  (13.4%)
+Both implementations independently reproduce the same room outline and the
+same repeated structure along the corridor (see comparison_side_by_side.png),
+which is further evidence that pattern is real building structure rather
+than a bug in our custom ray-casting code -- an independent reference
+implementation converges on the same thing. Remaining disagreement is
+consistent with expected differences: OctoMap's exact Bresenham-style ray
+traversal vs. our step-sampled DDA approximation, and edge effects where a
+single coarse (pruned) OctoMap leaf spans multiple of our fixed-size cells.

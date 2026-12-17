@@ -1,0 +1,34 @@
+Sparse voxel array (this script) vs. dense grid (build_occupancy_grid.py) vs. real OctoMap
+Same input: same bag, same self-hit filter, same height-band cut, same resolution, same subsampling.
+
+Sparse (int64 key + float32 value, sorted NumPy arrays):
+  touched voxels:  1087589
+  occupied:        99786
+  free:            987803
+  actual memory:   13.05 MB
+
+For reference (measured earlier, same data):
+  Dense grid (build_occupancy_grid.py):  61.1 MB  (721x628x27 fixed array)
+  Real OctoMap (octomap-python):         17.0 MB  (actual sparse octree)
+  Naive Python dict (int->float), tested and rejected: ~89 MB for the same
+  1.09M entries -- worse than the dense array, due to per-entry Python object
+  overhead (boxed int/float + hash bucket, ~80 bytes/entry in CPython).
+
+Honest caveat: our sparse array (13.05 MB) comes out smaller than real
+OctoMap (17.0 MB) in raw bytes, but this is not an apples-to-apples win --
+a flat sorted array stores only (key, value) pairs with no structure beyond
+that. OctoMap's octree additionally encodes parent/child relationships and
+supports O(1)-ish lookups, spatial range queries, ray casting against the
+tree, and incremental pruning as a first-class operation -- capabilities
+our flat array does not have (lookups here are O(log n) via binary search,
+and there is no spatial hierarchy to prune or query). The fair conclusion
+is: for pure storage of "which voxels are occupied/free," a flat sparse
+array beats both our dense grid and a naive dict; for everything else an
+octree is built to do (spatial queries, incremental compression, hierarchy),
+you need an actual tree, which is what OctoMap's extra ~4MB buys you.
+
+Correctness check: occupied/free counts match the dense-grid run closely
+(sparse: 99786 occupied / 987803 free vs dense: 100014 / 990511 -- small
+differences from chunk-boundary rounding, not a bug), and the collapsed
+top-down debug image (_debug_sparse_check.png) is visually identical to
+both the dense-grid version and the real OctoMap comparison.
